@@ -1,0 +1,362 @@
+<title>寶寶動物聲音書</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, for a 6-month-old: bold, high-contrast, slow and gentle
+   IDEA a board book whose pages make sounds: one big animal per page, tap to make it talk
+   PICTURE the character drawn huge in the centre, bouncing and bursting stars where tapped
+   COLOUR each page one saturated field with a contrasting character; last page night-blue
+   TYPE Noto Sans TC 900 for names, 700 for the rest
+   LAYOUT one screen: name on top, character centre, big round page buttons at the foot */
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:#1d3557;color:#fff;font:16px/1.4 "Noto Sans TC",system-ui,sans-serif;overflow:hidden;user-select:none;transition:background .8s}
+#stage{position:relative;height:100%;display:grid;grid-template-rows:auto 1fr auto;padding:max(14px,env(safe-area-inset-top,0px)) max(5vw,16px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(5vw,16px,env(safe-area-inset-left,0px));cursor:pointer;touch-action:manipulation}
+header{text-align:center;pointer-events:none}
+h1{font-size:clamp(44px,9vw,84px);font-weight:900;margin:0;line-height:1.05;letter-spacing:.02em;text-shadow:0 4px 0 rgba(0,0,0,.25)}
+#say{font-size:clamp(22px,4vw,34px);font-weight:700;margin:6px 0 0;opacity:.9;min-height:1.4em}
+#art{display:grid;place-items:center;pointer-events:none}
+#art svg{width:min(78vw,52vh,520px);height:auto;overflow:visible;animation:sway 3.2s ease-in-out infinite;transform-origin:50% 90%}
+#art svg.pop{animation:pop .7s cubic-bezier(.3,1.6,.5,1)}
+@keyframes sway{0%,100%{transform:rotate(-4deg) translateY(0)}50%{transform:rotate(4deg) translateY(-10px)}}
+@keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.22) rotate(-6deg)}70%{transform:scale(.95) rotate(3deg)}100%{transform:scale(1)}}
+.blink{animation:blink 4s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.nav{width:72px;height:72px;border-radius:50%;border:0;background:rgba(255,255,255,.92);display:grid;place-items:center;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+.nav:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.nav svg{width:34px;height:34px}
+#mid{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:14px;font-weight:700}
+#dots{display:flex;gap:8px}
+#dots i{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.35)}
+#dots i.on{background:#fff;transform:scale(1.3)}
+#timer{opacity:.85;white-space:nowrap}
+.fx{position:fixed;width:44px;height:44px;pointer-events:none;animation:fly 1.3s ease-out forwards}
+@keyframes fly{0%{transform:translate(-50%,-50%) scale(.3);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.2) rotate(var(--r));opacity:0}}
+#start{position:fixed;inset:0;background:#1d3557;display:grid;place-items:center;text-align:center;padding:24px;z-index:5;cursor:pointer}
+#start b{display:block;font-size:clamp(40px,8vw,72px);font-weight:900;line-height:1.1}
+#start .go{display:inline-block;margin-top:24px;background:#ffd23f;color:#1d3557;font-size:28px;font-weight:900;padding:18px 44px;border-radius:999px;box-shadow:0 6px 0 #c99a00}
+#start p{max-width:34em;margin:22px auto 0;font-size:15px;line-height:1.6;opacity:.85}
+#storyBtn{pointer-events:auto;display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;background:#fff;color:#1d3557;font:900 18px "Noto Sans TC",sans-serif;padding:10px 20px;box-shadow:0 5px 0 rgba(0,0,0,.25);cursor:pointer;white-space:nowrap}
+#storyBtn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+#storyBtn svg{width:24px;height:24px}
+/* 故事書模式 */
+#story{position:fixed;inset:0;z-index:6;display:grid;grid-template-rows:auto minmax(0,1fr) auto;color:#fff;transition:background .8s;padding:max(12px,env(safe-area-inset-top,0px)) max(5vw,16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(5vw,16px,env(safe-area-inset-left,0px))}
+#story::after{content:"";position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 8s}
+#story.dim::after{opacity:.55}
+#sTop{display:flex;align-items:center;gap:14px;position:relative;z-index:5}
+#sTitle{font-weight:900;font-size:20px;white-space:nowrap}
+#sBar{flex:1;height:8px;border-radius:8px;background:rgba(255,255,255,.25);overflow:hidden}
+#sBar i{display:block;height:100%;width:0;background:#fff;transition:width .6s}
+#sClose{width:52px;height:52px;border-radius:50%;border:0;background:rgba(255,255,255,.92);display:grid;place-items:center;cursor:pointer;flex:none}
+#sScene{position:relative;overflow:hidden;display:grid;place-items:center}
+#sChar{width:min(56vw,40vh,420px);position:relative;z-index:2}
+#sChar svg{width:100%;height:auto;overflow:visible;display:block}
+#sText{position:relative;z-index:5;text-align:center;font-weight:900;font-size:clamp(22px,4.4vw,36px);line-height:1.35;min-height:2.8em;display:grid;place-items:center;text-shadow:0 3px 0 rgba(0,0,0,.25)}
+#sEnd{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+#sEnd button{border:0;border-radius:999px;font:900 18px "Noto Sans TC",sans-serif;padding:12px 26px;background:#fff;color:#1d3557;cursor:pointer}
+.pr{position:absolute;pointer-events:none}
+.pr .blink{animation:none;transform:scaleY(.12)}
+.act-stretch{animation:aStretch 1.8s ease-in-out infinite alternate;transform-origin:50% 100%}
+@keyframes aStretch{from{transform:scale(1,1)}to{transform:scale(.9,1.14)}}
+.act-peek{animation:aPeek 2.4s ease-in-out infinite alternate}
+@keyframes aPeek{from{transform:translateX(-12%) rotate(-10deg)}to{transform:translateX(8%) rotate(6deg)}}
+.act-walk{animation:aWalk 7s ease-in-out infinite alternate}
+.act-walkback{animation:aWalk 7s ease-in-out infinite alternate-reverse}
+@keyframes aWalk{0%{transform:translate(-22vw,0)}25%{transform:translate(-11vw,-14px)}50%{transform:translate(0,0)}75%{transform:translate(11vw,-14px)}100%{transform:translate(22vw,0)}}
+.act-jump{animation:aJump .9s cubic-bezier(.3,.6,.5,1) infinite}
+@keyframes aJump{0%,100%{transform:translateY(0) scale(1.04,.96)}45%{transform:translateY(-70px) scale(.96,1.05)}}
+.act-hop{animation:aJump 1.4s ease-in-out infinite}
+.act-spin{animation:aSpin 3s linear infinite}
+@keyframes aSpin{to{transform:rotate(360deg)}}
+.act-sleep{animation:aSleep 3.6s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes aSleep{0%,100%{transform:rotate(-12deg) translateY(24px) scale(.94)}50%{transform:rotate(-12deg) translateY(24px) scale(.97)}}
+.act-wag{animation:aWag .5s ease-in-out infinite alternate;transform-origin:50% 100%}
+@keyframes aWag{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+.act-nod{animation:aNod 1.3s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes aNod{0%,100%{transform:rotate(0)}50%{transform:rotate(14deg) translateY(10px)}}
+.act-bow{animation:aNod 2.2s ease-in-out infinite}
+.act-dive{animation:aDive 3s ease-in forwards}
+@keyframes aDive{0%{transform:translateY(0)}20%{transform:translateY(-30px)}100%{transform:translateY(45vh) scale(.8)}}
+.act-shake{animation:aShake .28s linear infinite alternate}
+@keyframes aShake{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+.act-rise{animation:aRise 4s ease-out both}
+@keyframes aRise{from{transform:translateY(45vh) scale(.7);opacity:.2}to{transform:none;opacity:1}}
+.act-glow{animation:aGlow 2s ease-in-out infinite}
+@keyframes aGlow{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.1);opacity:1}}
+.act-bob{animation:aBob 2.6s ease-in-out infinite}
+@keyframes aBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-16px) rotate(2deg)}}
+.act-swimoff{animation:aOff 5s ease-in forwards}
+@keyframes aOff{to{transform:translateX(70vw) translateY(-10vh)}}
+.roll{animation:pRoll 7s ease-in-out infinite alternate}
+@keyframes pRoll{from{transform:translateX(-30vw) rotate(-360deg)}to{transform:translateX(40vw) rotate(360deg)}}
+.rise{animation:pRise linear infinite}
+@keyframes pRise{from{transform:translateY(0);opacity:0}10%{opacity:.9}to{transform:translateY(-70vh);opacity:0}}
+.wave{animation:pWave 4s ease-in-out infinite alternate}
+@keyframes pWave{from{transform:translateX(-4%)}to{transform:translateX(0)}}
+.floatup{animation:pFloat 3.2s ease-out infinite}
+@keyframes pFloat{from{transform:translateY(0) scale(.6);opacity:0}20%{opacity:1}to{transform:translateY(-34vh) scale(1.1);opacity:0}}
+.sway{animation:aWag 2s ease-in-out infinite alternate;transform-origin:50% 100%}
+@media(prefers-reduced-motion:reduce){[class*=act-],.roll,.rise,.wave,.floatup,.sway{animation-duration:0s!important;animation-iteration-count:1!important}}
+#rest{position:fixed;inset:auto 0 0 0;background:#0b1026;color:#fff;text-align:center;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));font-weight:700;z-index:7}
+#rest button{margin-left:10px;border:0;border-radius:999px;padding:8px 16px;font:inherit;background:#ffd23f;color:#0b1026}
+.twinkle{animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.25}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){#art svg{animation:none}.twinkle{animation:none}}
+</style>
+
+<div id="stage" aria-label="點畫面任何地方讓動物說話">
+  <header><h1 id="name">小貓咪</h1><p id="say">　</p>
+    <button id="storyBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="#1d3557" stroke-width="2.4" stroke-linejoin="round"><path d="M3 5c3-1.5 6-1.5 9 1 3-2.5 6-2.5 9-1v14c-3-1.5-6-1.5-9 1-3-2.5-6-2.5-9-1Z"/><path d="M12 6v14"/></svg>聽故事</button></header>
+  <div id="art"></div>
+  <footer>
+    <button class="nav" id="prev" aria-label="上一頁"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="#1d3557" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div id="mid"><div id="dots"></div><div id="timer">已玩 0 分鐘</div></div>
+    <button class="nav" id="next" aria-label="下一頁"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8" fill="none" stroke="#1d3557" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </footer>
+</div>
+
+<div id="start">
+  <div>
+    <b>Chloe 的<br>動物聲音書</b>
+    <span class="go">點一下開始</span>
+    <p>抱著寶寶、手機音量調小一點。點畫面任何地方，動物就會叫、會跳、會噴星星；按「聽故事」會播一段約 1 分鐘的動畫故事；用下方大圓鈕翻頁。最後一頁「晚安月亮」會放慢節奏、播搖籃曲，幫寶寶收心。</p>
+  </div>
+</div>
+<div id="story" hidden>
+  <div id="sTop"><span id="sTitle"></span><div id="sBar"><i></i></div>
+    <button id="sClose" aria-label="關閉故事"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M6 6l12 12M18 6 6 18" stroke="#1d3557" stroke-width="3.2" stroke-linecap="round"/></svg></button></div>
+  <div id="sScene"><div id="sProps"></div><div id="sChar"></div></div>
+  <div id="sText"></div>
+</div>
+<!-- 故事書台詞（a=動作, p=道具, s=1 播叫聲）。改完執行 make-story.ps1 重錄旁白 -->
+<script id="storyData" type="application/json">
+{
+  "note": "故事書模式的台詞。a=角色動作, p=畫面道具, s=1 播動物叫聲。改完執行 make-story.ps1 重錄旁白。",
+  "pages": [
+    {"rate": "-12%", "pitch": "-3Hz", "volume": "+0%", "gap": 2.5, "scenes": [
+      {"t": "早安，Chloe。小貓咪醒來了，伸～個懶腰。", "a": "stretch", "p": []},
+      {"t": "咦？那是什麼？是一顆紅紅的毛線球。", "a": "peek", "p": ["yarn"]},
+      {"t": "毛線球滾呀滾，小貓咪追呀追。", "a": "walk", "p": ["roll"]},
+      {"t": "抓到了！喵～喵～", "a": "jump", "p": ["yarn"], "s": 1},
+      {"t": "小貓咪把毛線球，送給Chloe。", "a": "bow", "p": ["yarn", "heart"]},
+      {"t": "玩累了，小貓咪趴下來，呼～呼～", "a": "sleep", "p": ["zzz"]}
+    ]},
+    {"rate": "-12%", "pitch": "-3Hz", "volume": "+0%", "gap": 2.5, "scenes": [
+      {"t": "Chloe，小狗狗要出門散步囉。", "a": "walk", "p": []},
+      {"t": "走呀走，尾巴搖呀搖。", "a": "wag", "p": []},
+      {"t": "聞一聞，聞一聞，是一朵小花。", "a": "nod", "p": ["flower"]},
+      {"t": "小狗狗好開心，汪！汪！", "a": "jump", "p": ["flower"], "s": 1},
+      {"t": "哇，找到一根骨頭，好棒喔！", "a": "spin", "p": ["bone"]},
+      {"t": "小狗狗回家了，跟Chloe說，掰掰。", "a": "bow", "p": ["heart"]}
+    ]},
+    {"rate": "-12%", "pitch": "-3Hz", "volume": "+0%", "gap": 2.5, "scenes": [
+      {"t": "Chloe你看，池塘裡有一隻小鴨鴨。", "a": "bob", "p": ["water"]},
+      {"t": "小鴨鴨划呀划，游到這邊。", "a": "walk", "p": ["water"]},
+      {"t": "再游呀游，游到那邊。", "a": "walkback", "p": ["water"]},
+      {"t": "撲通！小鴨鴨鑽到水裡去了。", "a": "dive", "p": ["water"]},
+      {"t": "冒出來了！呱呱呱。", "a": "jump", "p": ["water"], "s": 1},
+      {"t": "小鴨鴨甩甩羽毛，好舒服喔。", "a": "shake", "p": ["water"]}
+    ]},
+    {"rate": "-12%", "pitch": "-3Hz", "volume": "+0%", "gap": 2.5, "scenes": [
+      {"t": "藍藍的大海裡，住著一隻小紅魚。", "a": "bob", "p": ["sea"]},
+      {"t": "小魚魚游呀游，游過來，游過去。", "a": "walk", "p": ["sea"]},
+      {"t": "小魚魚吐泡泡，啵，啵，啵。", "a": "hop", "p": ["sea"], "s": 1},
+      {"t": "一個大泡泡，飄呀飄，飄到Chloe這裡。", "a": "bob", "p": ["sea", "bigbubble"]},
+      {"t": "小魚魚轉個圈圈，好漂亮。", "a": "spin", "p": ["sea"]},
+      {"t": "小魚魚游回家囉，掰掰。", "a": "swimoff", "p": ["sea"]}
+    ]},
+    {"rate": "-15%", "pitch": "-3Hz", "volume": "+0%", "gap": 2.5, "scenes": [
+      {"t": "天黑了，天上出來一顆小星星。", "a": "rise", "p": []},
+      {"t": "一閃，一閃，亮晶晶。", "a": "glow", "p": [], "s": 1},
+      {"t": "小星星叫來好多好多好朋友。", "a": "glow", "p": ["stars"]},
+      {"t": "大家一起，眨眨眼睛。", "a": "hop", "p": ["stars"]},
+      {"t": "小星星說：Chloe，你也是我的小星星。", "a": "bow", "p": ["stars", "heart"]},
+      {"t": "一閃一閃，陪Chloe慢慢長大。", "a": "glow", "p": ["stars"]}
+    ]},
+    {"rate": "-40%", "pitch": "-8Hz", "volume": "-30%", "gap": 4, "scenes": [
+      {"t": "月亮出來了。天空暗暗的，好安靜。", "a": "rise", "p": ["stars"]},
+      {"t": "小貓咪睡著了。晚安，小貓咪。", "a": "bob", "p": ["stars", "f:cat"]},
+      {"t": "小狗狗也睡著了。晚安，小狗狗。", "a": "bob", "p": ["stars", "f:cat", "f:dog"]},
+      {"t": "小鴨鴨、小魚魚，也都睡著了。", "a": "bob", "p": ["stars", "f:cat", "f:dog", "f:duck", "f:fish"]},
+      {"t": "小星星眨眨眼，也說晚安。", "a": "bob", "p": ["stars", "f:cat", "f:dog", "f:duck", "f:fish"]},
+      {"t": "晚安，Chloe。媽媽在這裡。", "a": "bob", "p": ["stars", "heart"]},
+      {"t": "閉上眼睛，好好睡喔。", "a": "sleep", "p": ["stars", "zzz"], "dim": 1}
+    ]}
+  ]
+}
+</script>
+<div id="rest" hidden>玩了 10 分鐘囉，讓寶寶的眼睛休息一下吧 <button id="restOk">好</button></div>
+
+<script>
+{
+const E=(s,a)=>{let o='';for(const k in a)o+=` ${k}="${a[k]}"`;return `<${s}${o}/>`};
+const eyes=(x1,x2,y,r)=>`<g class="blink">${E('circle',{cx:x1,cy:y,r,fill:'#111'})}${E('circle',{cx:x2,cy:y,r,fill:'#111'})}${E('circle',{cx:x1+r*.35,cy:y-r*.35,r:r*.35,fill:'#fff'})}${E('circle',{cx:x2+r*.35,cy:y-r*.35,r:r*.35,fill:'#fff'})}</g>`;
+const cheeks=(x1,x2,y)=>E('ellipse',{cx:x1,cy:y,rx:12,ry:8,fill:'#ff6b8b',opacity:.7})+E('ellipse',{cx:x2,cy:y,rx:12,ry:8,fill:'#ff6b8b',opacity:.7});
+const svg=b=>`<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">${E('ellipse',{cx:100,cy:192,rx:62,ry:8,fill:'#000',opacity:.18})}${b}</svg>`;
+
+const ART={
+cat:svg(`<path d="M40 70 48 18 86 50Z" fill="#ff9f1c"/><path d="M160 70 152 18 114 50Z" fill="#ff9f1c"/><path d="M50 58 54 32 74 50Z" fill="#ffc8dd"/><path d="M150 58 146 32 126 50Z" fill="#ffc8dd"/>
+${E('ellipse',{cx:100,cy:110,rx:76,ry:70,fill:'#ff9f1c'})}<path d="M70 52q30-14 60 0" stroke="#e07b00" stroke-width="8" fill="none" stroke-linecap="round"/>
+${eyes(72,128,100,15)}${cheeks(52,148,128)}<path d="M92 122h16l-8 9Z" fill="#ff4d6d"/><path d="M100 131q-8 12-18 6M100 131q8 12 18 6" stroke="#111" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M30 120h30M28 134l32-6M170 120h-30M172 134l-32-6" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`),
+dog:svg(`${E('ellipse',{cx:100,cy:108,rx:72,ry:74,fill:'#b5651d'})}<path d="M38 50q-30 40-6 92 18-6 26-40Z" fill="#5c3310"/><path d="M162 50q30 40 6 92-18-6-26-40Z" fill="#5c3310"/>
+${E('ellipse',{cx:100,cy:136,rx:42,ry:34,fill:'#f2d0a4'})}${E('circle',{cx:132,cy:86,r:22,fill:'#5c3310'})}${eyes(74,128,90,14)}
+${E('ellipse',{cx:100,cy:120,rx:16,ry:11,fill:'#111'})}<path d="M100 131v10M84 142q16 12 32 0" stroke="#111" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M92 148h16v14q-8 8-16 0Z" fill="#ff4d6d"/>`),
+duck:svg(`${E('ellipse',{cx:104,cy:140,rx:70,ry:46,fill:'#ffd60a'})}<path d="M150 118q34-10 30 18-16 6-34-4Z" fill="#ffd60a"/><path d="M80 130q30 24 60 0" stroke="#e6b800" stroke-width="7" fill="none" stroke-linecap="round"/>
+${E('circle',{cx:80,cy:72,r:46,fill:'#ffd60a'})}<path d="M76 28q4-16 14-6" stroke="#ffd60a" stroke-width="7" fill="none" stroke-linecap="round"/>
+${eyes(66,98,66,10)}<path d="M28 86q20-14 42-4 4 10-4 16-24 4-38-12Z" fill="#ff7b00"/><path d="M30 88q18 4 38 2" stroke="#c75d00" stroke-width="3" fill="none"/>${cheeks(60,104,88)}`),
+fish:svg(`<path d="M150 100l44-34v68Z" fill="#ff4d6d"/>${E('ellipse',{cx:96,cy:100,rx:70,ry:50,fill:'#ff4d6d'})}<path d="M80 52q20-30 44 4M80 148q20 24 40-4" fill="#ff8fa3"/>
+<path d="M112 56q16 44 0 88M130 64q10 36 0 72" stroke="#ff8fa3" stroke-width="8" fill="none" stroke-linecap="round"/>${eyes(60,60,88,13)}${E('circle',{cx:44,cy:112,r:9,fill:'#c9184a'})}
+${E('circle',{cx:30,cy:40,r:10,fill:'none',stroke:'#a8dadc','stroke-width':4})}${E('circle',{cx:16,cy:12,r:6,fill:'none',stroke:'#a8dadc','stroke-width':4})}`),
+star:svg(`<path d="M100 8l25 58 62 5-47 41 15 61-55-33-55 33 15-61-47-41 62-5Z" fill="#ffd23f" stroke="#ffb703" stroke-width="6" stroke-linejoin="round"/>${eyes(80,120,100,10)}${cheeks(68,132,120)}<path d="M86 124q14 14 28 0" stroke="#111" stroke-width="5" fill="none" stroke-linecap="round"/>`),
+moon:svg(`<g fill="#fff8d6">${[[20,30,4],[170,24,5],[180,150,3],[24,160,4],[150,70,3]].map((s,i)=>`<circle class="twinkle" style="animation-delay:${i*.5}s" cx="${s[0]}" cy="${s[1]}" r="${s[2]}"/>`).join('')}</g>
+<path d="M130 20a80 80 0 1 0 40 128A64 64 0 0 1 130 20Z" fill="#fff3b0"/><path d="M70 96q10 8 20 0M106 112q10 8 20 0" stroke="#7a6a2a" stroke-width="5" fill="none" stroke-linecap="round"/>${cheeks(78,118,126)}<path d="M88 140q10 6 20 0" stroke="#7a6a2a" stroke-width="4" fill="none" stroke-linecap="round"/>`)
+};
+
+const NAME='Chloe';
+// {N} = 英文名，用英文女聲唸；其他用中文女聲
+const PAGES=[
+ {name:'小貓咪',say:`喵～ 喵～ ${NAME}！`,speak:`{N}，你好呀。我是小貓咪，喵～喵～`,bg:'#1d3557',art:'cat',snd:'meow',fx:'#ffd23f'},
+ {name:'小狗狗',say:`汪！ 汪！ ${NAME}！`,speak:`{N}，小狗狗來找你玩囉，汪汪～`,bg:'#ffbe0b',art:'dog',snd:'woof',fx:'#e63946'},
+ {name:'小鴨鴨',say:`呱 呱 呱 ${NAME}！`,speak:`{N}，你看，小鴨鴨在游泳，呱呱呱～`,bg:'#1982c4',art:'duck',snd:'quack',fx:'#ffffff'},
+ {name:'小魚魚',say:`啵 啵 啵 ${NAME}！`,speak:`小魚魚吐泡泡給{N}看，啵，啵，啵～`,bg:'#003049',art:'fish',snd:'bubble',fx:'#a8dadc'},
+ {name:'小星星',say:`${NAME} 亮晶晶`,speak:`一閃一閃亮晶晶，{N}最亮晶晶。`,bg:'#3a0ca3',art:'star',snd:'twinkle',fx:'#ffd23f'},
+ {name:'晚安月亮',say:`晚安，${NAME}`,speak:`晚安，{N}。媽媽在這裡，好好睡喔。`,bg:'#0b1026',art:'moon',snd:'lullaby',fx:'#fff3b0'}
+];
+
+let ac,master,page=0,started=0,lullT=[];
+const $=id=>document.getElementById(id);
+function audio(){if(ac)return;try{ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.5;master.connect(ac.destination)}catch(e){}}
+function tone(f,t,d,{type='sine',v=.3,f2,lp,bp}={}){
+  if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();let n=o;o.type=type;const T=ac.currentTime+t;
+  o.frequency.setValueAtTime(f,T);if(f2)o.frequency.exponentialRampToValueAtTime(f2,T+d);
+  if(lp||bp){const fl=ac.createBiquadFilter();fl.type=lp?'lowpass':'bandpass';fl.frequency.value=lp||bp;fl.Q.value=bp?3:1;o.connect(fl);n=fl}
+  g.gain.setValueAtTime(0,T);g.gain.linearRampToValueAtTime(v,T+.03);g.gain.exponentialRampToValueAtTime(.001,T+d);
+  n.connect(g);g.connect(master);o.start(T);o.stop(T+d+.05);
+}
+const NOTE=n=>440*2**((n-69)/12);
+const SND={
+  meow(){[0,.7].forEach(t=>{tone(480,t,.25,{type:'sawtooth',v:.18,f2:900,lp:1800});tone(900,t+.22,.4,{type:'sawtooth',v:.16,f2:520,lp:1600})})},
+  woof(){[0,.35].forEach(t=>{tone(320,t,.18,{type:'square',v:.25,f2:110,lp:900});tone(180,t,.12,{type:'triangle',v:.3,f2:90})})},
+  quack(){[0,.3,.6].forEach(t=>tone(720,t,.2,{type:'sawtooth',v:.22,f2:480,bp:1100}))},
+  bubble(){for(let i=0;i<6;i++)tone(300+Math.random()*300,i*.15,.12,{v:.3,f2:900+Math.random()*500})},
+  twinkle(){[60,60,67,67,69,69,67].forEach((n,i)=>{tone(NOTE(n+12),i*.32,.9,{type:'triangle',v:.2});tone(NOTE(n+24),i*.32,.5,{v:.06})})},
+  lullaby(){lullT.forEach(clearTimeout);const m=[64,64,67,64,64,67,64,67,72,71,69,69,67,62,64,65,62,62,64,65,62,65,71,69,67,71,72];
+    m.forEach((n,i)=>{tone(NOTE(n),i*.6,1.4,{v:.16});if(i%3==0)tone(NOTE(n-24),i*.6,1.8,{v:.08})})}
+};
+// 挑最自然、溫柔的女聲：Natural/Neural/加強版優先，男聲排除
+const NATURAL=/Natural|Neural|Online|Premium|Enhanced|加強|優化/i;
+const ZH_F=/HsiaoChen|HsiaoYu|Xiaoxiao|Xiaoyi|Xiaohan|Xiaomo|Meijia|美佳|Tingting|婷婷|Sinji|善怡|HiuGaai|HiuMaan|Yating|Hanhan|Huihui|Google 國語|Google 普通话|Google 粤語/i;
+const EN_F=/Jenny|Aria|Ava|Emma|Michelle|Ana|Sonia|Libby|Natasha|Samantha|Allison|Susan|Karen|Moira|Tessa|Zira|Google US English|Google UK English Female/i;
+const MALE=/Zhiwei|Yunjhe|Yunxi|Yunyang|Yunjian|Kangkang|Danny|Guy|Davis|Andrew|Brian|Christopher|Eric|Roger|Ryan|David|Mark|George|Daniel|Alex|Fred|Male/i;
+function score(v,zh){let s=0;if(NATURAL.test(v.name))s+=100;if((zh?ZH_F:EN_F).test(v.name))s+=50;if(MALE.test(v.name))s-=200;
+  if(zh){if(/TW/i.test(v.lang))s+=30;else if(/CN/i.test(v.lang))s+=15}else if(/US|GB/i.test(v.lang))s+=10;if(v.localService===false)s+=5;return s}
+const VOICES={zh:[],en:[]},pick={zh:null,en:null};
+function loadVoices(){try{const all=speechSynthesis.getVoices();
+  VOICES.zh=all.filter(v=>/^(zh|cmn|yue)/i.test(v.lang)).sort((a,b)=>score(b,1)-score(a,1));
+  VOICES.en=all.filter(v=>/^en/i.test(v.lang)).sort((a,b)=>score(b,0)-score(a,0));
+  let saved={};try{saved=JSON.parse(localStorage.getItem('babybook-voice')||'{}')}catch(e){}
+  for(const k of ['zh','en']){pick[k]=VOICES[k].find(v=>v.name==saved[k])||VOICES[k][0]||null;
+    const sel=$(k+'v');if(sel)sel.innerHTML=VOICES[k].map(v=>`<option${v==pick[k]?' selected':''}>${v.name.replace(/[<>&]/g,'')}</option>`).join('')||'<option>（此裝置沒有可用語音）</option>'}
+}catch(e){}}
+function saveVoice(){try{localStorage.setItem('babybook-voice',JSON.stringify({zh:pick.zh&&pick.zh.name,en:pick.en&&pick.en.name}))}catch(e){}}
+function utter(text,k){const u=new SpeechSynthesisUtterance(text);const v=pick[k];if(v){u.voice=v;u.lang=v.lang}else u.lang=k=='zh'?'zh-TW':'en-US';
+  const soft=page==5;u.rate=k=='en'?(soft?.72:.82):(soft?.7:.85);u.pitch=soft?.95:1.08;u.volume=soft?.8:1;return u}
+function speak(t){try{const s=window.speechSynthesis;if(!s)return;s.cancel();
+  t.split('{N}').forEach((seg,i)=>{if(i)s.speak(utter(NAME,'en'));if(seg.replace(/[，。！、\s]/g,''))s.speak(utter(seg,'zh'))})}catch(e){}}
+// 曉曉女聲錄音檔 voice/p0~p5.mp3（make-voice.ps1 產生）；載不到才退回瀏覽器語音
+const VO={};let voSrc=null,voGain=null;
+function loadVO(){if(!ac||voGain)return;voGain=ac.createGain();voGain.gain.value=.9;voGain.connect(ac.destination);
+  const get=f=>fetch(`voice/${f}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no)));
+  // 晚安頁分 4 句，句間停頓（秒）；其他頁一整句
+  PAGES.forEach((_,i)=>{VO[i]=(i==5?Promise.all([0,1,2,3].map(j=>get(`p5_${j}`))):get(`p${i}`).then(b=>[b])).catch(()=>null)})}
+const GAPS=[1.2,1.6,1.4];let sayId=0,voSrcs=[];
+function sayLine(i,delay){const id=++sayId,t0=Date.now();stopVoice();
+  (VO[i]||Promise.resolve(null)).then(bufs=>{if(id!=sayId)return;const wait=Math.max(0,delay-(Date.now()-t0));
+    if(bufs){voGain.gain.value=i==5?.6:.9;let t=ac.currentTime+wait/1000;
+      bufs.forEach((b,k)=>{const s=ac.createBufferSource();s.buffer=b;s.connect(voGain);s.start(t);voSrcs.push(s);t+=b.duration+(GAPS[k]||0)})}
+    else setTimeout(async()=>{const names=i==5?['p5_0','p5_1','p5_2','p5_3']:['p'+i];
+      for(let k=0;k<names.length;k++){if(id!=sayId)return;try{await playEl(`voice/${names[k]}.mp3`,i==5?.6:.9)}catch(e){if(id==sayId)speak(PAGES[i].speak);return}await wait((GAPS[k]||0)*1000)}},wait)})}
+
+const FX=['M12 2l3 7 7 .6-5.4 4.6 1.7 7L12 17.4 5.7 21.2l1.7-7L2 9.6 9 9Z','M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11Z'];
+function burst(x,y,c){const n=page==5?5:10;for(let i=0;i<n;i++){const d=document.createElement('div');d.className='fx';const a=Math.random()*6.28,r=90+Math.random()*130;
+  d.style.cssText=`left:${x}px;top:${y}px;--dx:${Math.cos(a)*r}px;--dy:${Math.sin(a)*r}px;--r:${Math.random()*360}deg`;
+  d.innerHTML=`<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="${FX[i%2]}" fill="${i%3?c:'#fff'}"/></svg>`;document.body.appendChild(d);setTimeout(()=>d.remove(),1400)}}
+
+function show(i){page=(i+PAGES.length)%PAGES.length;const p=PAGES[page];document.body.style.background=p.bg;$('stage').style.color=page==1?'#3d1f00':'#fff';
+  $('name').textContent=p.name;$('say').textContent='　';$('art').innerHTML=ART[p.art];
+  $('dots').innerHTML=PAGES.map((_,k)=>`<i class="${k==page?'on':''}"></i>`).join('');
+  try{localStorage.setItem('babybook-page',page)}catch(e){}}
+function act(x,y){const p=PAGES[page];audio();if(ac&&ac.state=='suspended')ac.resume();loadVO();SND[p.snd]();sayLine(page,page==5?300:900);
+  $('say').textContent=p.say;const s=$('art').querySelector('svg');if(s){s.classList.remove('pop');void s.offsetWidth;s.classList.add('pop')}burst(x,y,p.fx)}
+
+$('stage').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;act(e.clientX,e.clientY)});
+
+// ===== 故事書模式：台詞在 story.json，旁白在 voice/s{頁}_{句}.mp3 =====
+let STORY=null,storyId=0,lullInt=null;const SV={};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const loadStory=()=>{try{return Promise.resolve(STORY||(STORY=JSON.parse($('storyData').textContent)))}catch(e){return Promise.resolve(null)}};
+// 本機檔案(file://)不能 fetch，就改用 <audio> 直接播放
+let curEl=null;
+function playEl(url,vol){return new Promise((res,rej)=>{const a=new Audio(url);a.volume=vol;curEl=a;a.onended=res;a.onerror=rej;a.play().catch(rej)})}
+function storyClip(i,k){const key=i+'_'+k;if(!SV[key])SV[key]=ac?fetch(`voice/s${key}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).catch(()=>null):Promise.resolve(null);return SV[key]}
+function playBuf(buf){return new Promise(res=>{const s=ac.createBufferSource();s.buffer=buf;s.connect(voGain);s.onended=res;voSrcs.push(s);s.start()})}
+function stopVoice(){voSrcs.forEach(s=>{try{s.stop()}catch(e){}});voSrcs=[];try{speechSynthesis.cancel()}catch(e){}
+  if(curEl){const a=curEl;curEl=null;a.pause();a.onended&&a.onended()}}
+const YARN='<circle cx="30" cy="30" r="26" fill="#e63946"/><path d="M8 22q22 12 44 0M6 36q24 12 48 0M22 6q10 24 0 48M38 6q-10 24 0 48" stroke="#ff8fa3" stroke-width="3" fill="none"/>';
+const STAR='M12 2l3 7 7 .6-5.4 4.6 1.7 7L12 17.4 5.7 21.2l1.7-7L2 9.6 9 9Z';
+const HEART='M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11Z';
+const FRIEND={cat:'2%',dog:'26%',duck:'50%',fish:'74%'};
+function propHTML(n){let sd=11;const R=()=>(sd=sd*16807%2147483647)/2147483647;let h='';
+  if(n.startsWith('f:')){const a=n.slice(2);return `<div class="pr" style="left:${FRIEND[a]};bottom:1%;width:min(22vw,17vh);transform:rotate(-10deg);opacity:.9">${ART[a]}</div>`}
+  switch(n){
+  case 'yarn':return `<svg class="pr" viewBox="0 0 60 60" style="left:14%;bottom:5%;width:min(15vw,11vh)">${YARN}</svg>`;
+  case 'roll':return `<div class="pr" style="left:30%;bottom:5%;width:min(15vw,11vh)"><svg class="roll" viewBox="0 0 60 60" style="width:100%;display:block">${YARN}</svg></div>`;
+  case 'flower':return `<svg class="pr sway" viewBox="0 0 60 100" style="left:8%;bottom:3%;width:min(16vw,13vh)"><path d="M30 100V44" stroke="#2d6a4f" stroke-width="6"/><ellipse cx="18" cy="74" rx="12" ry="6" fill="#40916c"/>${[0,72,144,216,288].map(d=>`<ellipse cx="30" cy="18" rx="11" ry="16" fill="#ff4d6d" transform="rotate(${d} 30 34)"/>`).join('')}<circle cx="30" cy="34" r="10" fill="#fff3b0"/></svg>`;
+  case 'bone':return `<svg class="pr sway" viewBox="0 0 100 40" style="right:8%;bottom:6%;width:min(22vw,15vh)"><rect x="18" y="13" width="64" height="14" rx="7" fill="#fff"/><circle cx="16" cy="12" r="11" fill="#fff"/><circle cx="16" cy="28" r="11" fill="#fff"/><circle cx="84" cy="12" r="11" fill="#fff"/><circle cx="84" cy="28" r="11" fill="#fff"/></svg>`;
+  case 'water':{const w=y=>{let d=`M0 ${y}`;for(let x=0;x<480;x+=40)d+=` q10 -10 20 0 t20 0`;return d+'V100H0Z'};
+    return `<svg class="pr" viewBox="0 0 440 100" preserveAspectRatio="none" style="left:-5%;bottom:0;width:110%;height:34%;z-index:3"><g class="wave"><path d="${w(18)}" fill="rgba(255,255,255,.35)"/><path d="${w(34)}" fill="rgba(10,60,110,.75)"/></g></svg>`}
+  case 'sea':for(let k=0;k<9;k++){const s=10+R()*26;h+=`<svg class="pr rise" viewBox="0 0 20 20" style="left:${R()*94}%;bottom:-6%;width:${s}px;animation-duration:${5+R()*5}s;animation-delay:${-R()*8}s"><circle cx="10" cy="10" r="8" fill="none" stroke="#a8dadc" stroke-width="2"/><circle cx="7" cy="7" r="2" fill="#fff"/></svg>`}return h;
+  case 'bigbubble':return `<svg class="pr rise" viewBox="0 0 20 20" style="left:58%;bottom:-10%;width:min(24vw,18vh);animation-duration:10s"><circle cx="10" cy="10" r="9" fill="rgba(168,218,220,.25)" stroke="#a8dadc" stroke-width="1"/><circle cx="6.5" cy="6.5" r="2" fill="#fff"/></svg>`;
+  case 'stars':for(let k=0;k<16;k++)h+=`<svg class="pr twinkle" viewBox="0 0 24 24" style="left:${R()*94}%;top:${R()*62}%;width:${14+R()*22}px;animation-delay:${R()*2.4}s"><path d="${STAR}" fill="#fff3b0"/></svg>`;return h;
+  case 'heart':for(let k=0;k<5;k++)h+=`<svg class="pr floatup" viewBox="0 0 24 24" style="left:${30+k*9}%;bottom:28%;width:${26+R()*16}px;animation-delay:${k*.6}s"><path d="${HEART}" fill="#ff6b8b"/></svg>`;return h;
+  case 'zzz':for(let k=0;k<3;k++)h+=`<span class="pr floatup" style="left:${60+k*5}%;top:34%;font:900 ${30+k*8}px 'Noto Sans TC',sans-serif;color:#fff;animation-delay:${k*1}s">Z</span>`;return h;
+  }return ''}
+function setAct(a){const c=$('sChar');c.className='';void c.offsetWidth;c.className='act-'+a}
+const bar=f=>{$('sBar').firstElementChild.style.width=(f*100)+'%'};
+async function openStory(){audio();if(ac&&ac.state=='suspended')ac.resume();loadVO();const id=++storyId;sayId++;stopVoice();clearInterval(lullInt);
+  const i=page,p=PAGES[i],st=$('story');st.hidden=false;st.classList.remove('dim');st.style.background=p.bg;st.style.color=i==1?'#3d1f00':'#fff';
+  $('sTitle').textContent=p.name+'的故事';$('sChar').innerHTML=ART[p.art];$('sChar').style.marginBottom=i==5?'min(18vw,14vh)':'0';
+  $('sProps').innerHTML='';$('sText').textContent='故事準備中…';bar(0);setAct('bob');
+  const S=await loadStory();if(id!=storyId)return;if(!S){$('sText').textContent='故事載入失敗，請檢查網路';return}
+  const pg=S.pages[i],n=pg.scenes.length;pg.scenes.forEach((_,k)=>storyClip(i,k));
+  if(i==5){SND.lullaby();lullInt=setInterval(()=>SND.lullaby(),17500)}
+  for(let k=0;k<n;k++){const sc=pg.scenes[k];if(id!=storyId)return;
+    setAct(sc.a);$('sProps').innerHTML=(sc.p||[]).map(propHTML).join('');$('sText').textContent=sc.t;if(sc.dim)st.classList.add('dim');
+    if(sc.s){SND[p.snd]();await wait(1300)}else await wait(500);
+    const buf=await storyClip(i,k);if(id!=storyId)return;
+    if(buf){voGain.gain.value=i==5?.6:.9;await playBuf(buf)}
+    else{try{await playEl(`voice/s${i}_${k}.mp3`,i==5?.6:.9)}catch(e){if(id!=storyId)return;speak(sc.t.replace(/Chloe/g,'{N}'));await wait(sc.t.length*280)}}
+    if(id!=storyId)return;bar((k+1)/n);await wait(pg.gap*1000)}
+  if(id!=storyId)return;clearInterval(lullInt);
+  $('sText').innerHTML='<div id="sEnd"><button id="sAgain" type="button">再聽一次</button><button id="sBack" type="button">回到書裡</button></div>';
+  $('sAgain').onclick=openStory;$('sBack').onclick=closeStory}
+function closeStory(){storyId++;stopVoice();clearInterval(lullInt);$('story').hidden=true;$('story').classList.remove('dim')}
+$('storyBtn').addEventListener('click',openStory);
+$('sClose').addEventListener('click',closeStory);
+$('sScene').addEventListener('pointerdown',e=>burst(e.clientX,e.clientY,PAGES[page].fx));
+$('prev').addEventListener('click',()=>{show(page-1);const r=$('art').getBoundingClientRect();act(r.left+r.width/2,r.top+r.height/2)});
+$('next').addEventListener('click',()=>{show(page+1);const r=$('art').getBoundingClientRect();act(r.left+r.width/2,r.top+r.height/2)});
+document.addEventListener('keydown',e=>{if(e.key=='ArrowRight')$('next').click();if(e.key=='ArrowLeft')$('prev').click()});
+$('start').addEventListener('click',()=>{audio();loadVO();$('start').hidden=true;started=Date.now();const r=$('art').getBoundingClientRect();act(r.left+r.width/2,r.top+r.height/2)});
+$('restOk').addEventListener('click',()=>{$('rest').hidden=true});
+let warned=0;setInterval(()=>{if(!started)return;const m=Math.floor((Date.now()-started)/60000);$('timer').textContent=`已玩 ${m} 分鐘`;if(m>=10&&!warned){warned=1;$('rest').hidden=false}},5000);
+try{loadVoices();speechSynthesis.addEventListener('voiceschanged',loadVoices)}catch(e){}
+let saved=0;try{saved=+localStorage.getItem('babybook-page')||0}catch(e){}
+show(saved);
+}
+</script>
